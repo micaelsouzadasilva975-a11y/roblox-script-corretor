@@ -1,0 +1,347 @@
+local localVersion = 1
+
+local onlineVersion = tonumber(game:HttpGet("https://raw.githubusercontent.com/SEUUSUARIO/SEUREPO/main/version.txt"))
+
+if onlineVersion > localVersion then
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/SEUUSUARIO/SEUREPO/main/Script.lua"))()
+    return
+end
+-- Script Analyzer Auto Fix Hub
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+
+local gui = Instance.new("ScreenGui")
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+--------------------------------------------------
+-- FUNÇÃO RAINBOW
+--------------------------------------------------
+
+local hue = 0
+
+local function rainbow()
+	hue = hue + 0.002
+	if hue > 1 then hue = 0 end
+	return Color3.fromHSV(hue,1,1)
+end
+
+--------------------------------------------------
+-- BOTAO TOGGLE
+--------------------------------------------------
+
+local toggle = Instance.new("TextButton")
+toggle.Size = UDim2.new(0,45,0,45)
+toggle.Position = UDim2.new(0,20,0.5,-20)
+toggle.Text = "≡"
+toggle.TextScaled = true
+toggle.BackgroundColor3 = Color3.new(1,1,1)
+toggle.TextColor3 = Color3.new(0,0,0)
+toggle.Parent = gui
+
+Instance.new("UICorner",toggle).CornerRadius = UDim.new(1,0)
+
+local toggleStroke = Instance.new("UIStroke")
+toggleStroke.Thickness = 3
+toggleStroke.Parent = toggle
+
+--------------------------------------------------
+-- PAINEL
+--------------------------------------------------
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0,280,0,340)
+frame.Position = UDim2.new(0.5,-140,0.5,-170)
+frame.BackgroundColor3 = Color3.new(1,1,1)
+frame.Visible = false
+frame.Active = true
+frame.Parent = gui
+
+Instance.new("UICorner",frame).CornerRadius = UDim.new(0,12)
+
+local frameStroke = Instance.new("UIStroke")
+frameStroke.Thickness = 3
+frameStroke.Parent = frame
+
+--------------------------------------------------
+-- RAINBOW UPDATE
+--------------------------------------------------
+
+RunService.RenderStepped:Connect(function()
+
+	local c = rainbow()
+
+	frameStroke.Color = c
+	toggleStroke.Color = c
+
+end)
+
+--------------------------------------------------
+-- TITULO
+--------------------------------------------------
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,0,0,28)
+title.Text = "Script Analyzer"
+title.BackgroundTransparency = 1
+title.TextColor3 = Color3.new(0,0,0)
+title.TextScaled = true
+title.Parent = frame
+
+--------------------------------------------------
+-- SCROLL LISTA
+--------------------------------------------------
+
+local scroll = Instance.new("ScrollingFrame")
+scroll.Size = UDim2.new(1,-10,1,-35)
+scroll.Position = UDim2.new(0,5,0,30)
+scroll.CanvasSize = UDim2.new(0,0,0,800)
+scroll.ScrollBarThickness = 4
+scroll.BackgroundTransparency = 1
+scroll.Parent = frame
+
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0,6)
+layout.Parent = scroll
+
+--------------------------------------------------
+-- TEXTBOX
+--------------------------------------------------
+
+local function createBox(height,placeholder)
+
+	local box = Instance.new("TextBox")
+	box.Size = UDim2.new(1,-6,0,height)
+	box.PlaceholderText = placeholder
+	box.MultiLine = true
+	box.ClearTextOnFocus = false
+	box.TextWrapped = true
+	box.TextXAlignment = Enum.TextXAlignment.Left
+	box.TextYAlignment = Enum.TextYAlignment.Top
+	box.BackgroundColor3 = Color3.fromRGB(245,245,245)
+	box.TextColor3 = Color3.new(0,0,0)
+	box.ClipsDescendants = true
+	box.TextSize = 14
+	box.Parent = scroll
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Parent = box
+
+	RunService.RenderStepped:Connect(function()
+		stroke.Color = rainbow()
+	end)
+
+	Instance.new("UICorner",box).CornerRadius = UDim.new(0,10)
+
+	return box
+end
+
+--------------------------------------------------
+-- CAMPOS
+--------------------------------------------------
+
+local scriptInput = createBox(120,"Cole o script ou raw aqui...")
+local resultBox = createBox(80,"Resultado da análise...")
+local fixedScript = createBox(120,"Script corrigido aparecerá aqui...")
+
+--------------------------------------------------
+-- BOTÕES
+--------------------------------------------------
+
+local function createButton(text)
+
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1,-6,0,32)
+	b.Text = text
+	b.BackgroundColor3 = Color3.new(1,1,1)
+	b.TextColor3 = Color3.new(0,0,0)
+	b.Parent = scroll
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Parent = b
+
+	RunService.RenderStepped:Connect(function()
+		stroke.Color = rainbow()
+	end)
+
+	Instance.new("UICorner",b).CornerRadius = UDim.new(0,10)
+
+	return b
+end
+
+local analyze = createButton("Analisar Script")
+local clear = createButton("Apagar Tudo")
+local copyResult = createButton("Copiar Análise")
+local copyFixed = createButton("Copiar Script Corrigido")
+
+--------------------------------------------------
+-- ANALISADOR E CORRETOR
+--------------------------------------------------
+
+local function autoFix(script)
+
+	local fixed = script
+
+	-- corrigir wait
+	fixed = fixed:gsub("wait%(", "task.wait(")
+
+	-- corrigir service
+	fixed = fixed:gsub("game%.Players%.LocalPlayer","game:GetService('Players').LocalPlayer")
+
+	-- remover espaços quebrados
+	fixed = fixed:gsub("\t"," ")
+
+	return fixed
+end
+
+local function analyzeScript(txt)
+
+	if txt == "" then
+		return "Nenhum script inserido.",""
+	end
+
+	local report = ""
+
+	if txt:find("while true do") then
+		report = report.."⚠ Loop infinito detectado\n"
+	end
+
+	if txt:find("loadstring") then
+		report = report.."⚠ Script externo detectado\n"
+	end
+
+	if txt:find("HttpGet") then
+		report = report.."🌐 Script usa web request\n"
+	end
+
+	if report == "" then
+		report = "Nenhum erro grave encontrado."
+	end
+
+	local fixed = autoFix(txt)
+
+	return report,fixed
+end
+
+--------------------------------------------------
+-- EVENTOS
+--------------------------------------------------
+
+analyze.MouseButton1Click:Connect(function()
+
+	local report,fixed = analyzeScript(scriptInput.Text)
+
+	resultBox.Text = report
+	fixedScript.Text = fixed
+
+end)
+
+clear.MouseButton1Click:Connect(function()
+
+	scriptInput.Text = ""
+	resultBox.Text = ""
+	fixedScript.Text = ""
+
+end)
+
+copyResult.MouseButton1Click:Connect(function()
+	if setclipboard then
+		setclipboard(resultBox.Text)
+	end
+end)
+
+copyFixed.MouseButton1Click:Connect(function()
+	if setclipboard then
+		setclipboard(fixedScript.Text)
+	end
+end)
+
+toggle.MouseButton1Click:Connect(function()
+	frame.Visible = not frame.Visible
+end)
+
+--------------------------------------------------
+-- DRAG BOTAO
+--------------------------------------------------
+
+local draggingToggle
+local dragStartToggle
+local startPosToggle
+
+toggle.InputBegan:Connect(function(input)
+
+	if input.UserInputType == Enum.UserInputType.Touch then
+
+		draggingToggle = true
+		dragStartToggle = input.Position
+		startPosToggle = toggle.Position
+
+	end
+
+end)
+
+UIS.InputChanged:Connect(function(input)
+
+	if draggingToggle and input.UserInputType == Enum.UserInputType.Touch then
+
+		local delta = input.Position - dragStartToggle
+
+		toggle.Position = UDim2.new(
+			startPosToggle.X.Scale,
+			startPosToggle.X.Offset + delta.X,
+			startPosToggle.Y.Scale,
+			startPosToggle.Y.Offset + delta.Y
+		)
+
+	end
+
+end)
+
+toggle.InputEnded:Connect(function()
+	draggingToggle = false
+end)
+
+--------------------------------------------------
+-- DRAG PAINEL
+--------------------------------------------------
+
+local dragging
+local dragStart
+local startPos
+
+frame.InputBegan:Connect(function(input)
+
+	if input.UserInputType == Enum.UserInputType.Touch then
+
+		dragging = true
+		dragStart = input.Position
+		startPos = frame.Position
+
+	end
+
+end)
+
+UIS.InputChanged:Connect(function(input)
+
+	if dragging and input.UserInputType == Enum.UserInputType.Touch then
+
+		local delta = input.Position - dragStart
+
+		frame.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+
+	end
+
+end)
+
+frame.InputEnded:Connect(function()
+	dragging = false
+end)
